@@ -21,7 +21,7 @@ npm run preview  # проверить сборку
 Видео с камеры обрабатывается только в браузере и никуда не отправляется.
 
 ## Как улучшить графику катсцен
-Положите PNG-портреты в `public/assets/portraits/` с именами `zhangir.png`, `aksakal.png`, `hero.png` (прозрачный фон, пропорции 2:3, персонаж по пояс). Игра автоматически покажет их вместо векторных.
+Положите PNG-портреты в `public/assets/portraits/` с именами `zhangir.png`, `aksakal.png`, `hero.png` (прозрачный фон, пропорции 2:3, персонаж по пояс). и перечислите их в `public/assets/portraits/manifest.json`, например `["zhangir", "aksakal", "hero"]`. Игра покажет их вместо векторных.
 
 ## Озвучка
 1. Сгенерируйте mp3 для реплик (id реплик есть в `src/content/orbulak.json`) и положите их в `public/assets/audio/kk/` и `public/assets/audio/ru/`, например `orb_intro_01.mp3`.

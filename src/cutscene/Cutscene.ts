@@ -20,20 +20,13 @@ export interface QuizStats {
 }
 
 const BASE = import.meta.env.BASE_URL;
-const pngAvailable = new Map<SpeakerId, Promise<boolean>>();
+// PNG-портреты (опционально): список id в public/assets/portraits/manifest.json, например ["zhangir"]
+let pngList: Promise<string[]> | null = null;
 function hasPng(id: SpeakerId): Promise<boolean> {
-  if (!pngAvailable.has(id)) {
-    pngAvailable.set(
-      id,
-      new Promise((res) => {
-        const img = new Image();
-        img.onload = () => res(true);
-        img.onerror = () => res(false);
-        img.src = `${BASE}assets/portraits/${id}.png`;
-      }),
-    );
-  }
-  return pngAvailable.get(id)!;
+  pngList ??= fetch(`${BASE}assets/portraits/manifest.json`)
+    .then((r) => (r.ok ? (r.json() as Promise<string[]>) : []))
+    .catch(() => []);
+  return pngList.then((list) => list.includes(id));
 }
 
 const SIDE: Record<SpeakerId, 'left' | 'right'> = { hero: 'left', aksakal: 'right', zhangir: 'right' };
