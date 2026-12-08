@@ -1,0 +1,297 @@
+{
+  "id": "orbulak",
+  "title": { "kk": "Орбұлақ шайқасы", "ru": "Орбулакская битва", "en": "Battle of Orbulak" },
+  "year": "1643",
+  "speakers": {
+    "aksakal": { "kk": "Ақсақал", "ru": "Ақсақал", "en": "Aksakal" },
+    "hero": { "kk": "Арман", "ru": "Арман", "en": "Arman" },
+    "zhangir": { "kk": "Жәңгір хан", "ru": "Жангир хан", "en": "Zhangir Khan" }
+  },
+  "scenes": {
+    "intro": [
+      { "type": "bg", "bg": "yurt" },
+      {
+        "type": "line", "id": "orb_intro_01", "speaker": "aksakal",
+        "text": {
+          "kk": "Келдің бе, балам? Ертең — ҰБТ, ал сен тарихты әлі тек кітап беттерінен білесің.",
+          "ru": "Пришёл, балам? Завтра ЕНТ, а историю ты пока знаешь только по страницам учебника.",
+          "en": "You came, my child? The UNT exam is tomorrow, and you still know history only from textbook pages."
+        }
+      },
+      {
+        "type": "line", "id": "orb_intro_02", "speaker": "hero",
+        "text": {
+          "kk": "Ата, бұл не? Шежіреден жарық шығып тұр!",
+          "ru": "Ата, что это? Из шежіре льётся свет!",
+          "en": "Grandpa, what is that? Light is pouring out of the shezhire!"
+        }
+      },
+      { "type": "fx", "fx": "flash" },
+      {
+        "type": "line", "id": "orb_intro_03", "speaker": "aksakal",
+        "text": {
+          "kk": "Бұл — Уақыт қақпасы. Көлеңкелер, яғни Бұрмалаулар, біздің тарихымызды өзгертпек.",
+          "ru": "Это Врата времени. Тени — Искажения — хотят переписать нашу историю.",
+          "en": "These are the Gates of Time. Shadows — the Distortions — want to rewrite our history."
+        }
+      },
+      {
+        "type": "line", "id": "orb_intro_04", "speaker": "aksakal",
+        "text": {
+          "kk": "Қақпа сені 1643 жылға, Жетісу тауларына апарады. Жәңгір ханды тауып, оған шындықпен көмектес.",
+          "ru": "Врата перенесут тебя в 1643 год, в горы Жетісу. Найди Жангир хана и помоги ему — правдой.",
+          "en": "The Gates will take you to 1643, to the mountains of Zhetysu. Find Zhangir Khan and help him — with the truth."
+        }
+      },
+      {
+        "type": "line", "id": "orb_intro_05", "speaker": "aksakal",
+        "text": {
+          "kk": "Есіңде болсын: дұрыс жауап рухыңды күшейтеді, ал қате жауап уақытты бұрмалайды.",
+          "ru": "Помни: верный ответ укрепит твой Рух, а ошибка исказит время.",
+          "en": "Remember: a true answer strengthens your Rukh, a wrong one distorts time."
+        }
+      },
+      {
+        "type": "line", "id": "orb_intro_06", "speaker": "hero",
+        "text": {
+          "kk": "Түсіндім, ата. Мен дайынмын!",
+          "ru": "Понял, ата. Я готов!",
+          "en": "Understood, Grandpa. I'm ready!"
+        }
+      }
+    ],
+    "council": [
+      { "type": "bg", "bg": "gorge" },
+      {
+        "type": "line", "id": "orb_council_01", "speaker": "zhangir",
+        "text": {
+          "kk": "Тоқта! Көлеңкелерді жалғыз жеңген жас батыр... Сен кімсің?",
+          "ru": "Стой! Юный батыр, что в одиночку одолел тени... Кто ты?",
+          "en": "Halt! A young warrior who defeated the shadows alone... Who are you?"
+        }
+      },
+      {
+        "type": "line", "id": "orb_council_02", "speaker": "hero",
+        "text": {
+          "kk": "Мен болашақтан келдім, хан ием. Көмектескім келеді.",
+          "ru": "Я пришёл из будущего, мой хан. Я хочу помочь.",
+          "en": "I came from the future, my Khan. I want to help."
+        }
+      },
+      {
+        "type": "line", "id": "orb_council_03", "speaker": "zhangir",
+        "text": {
+          "kk": "Болашақтан? Онда сені сынап көрейін. Кеңесшім болғың келсе — тек шындықты айт.",
+          "ru": "Из будущего? Тогда я испытаю тебя. Хочешь быть моим советником — говори только правду.",
+          "en": "From the future? Then I shall test you. If you wish to be my advisor — speak only the truth."
+        }
+      },
+      { "type": "question", "q": "orb_q_year" },
+      { "type": "question", "q": "orb_q_enemy" },
+      {
+        "type": "line", "id": "orb_council_04", "speaker": "zhangir",
+        "text": {
+          "kk": "Дұрыс... Жау әскері бізден әлдеқайда көп. Ашық далада бізге төтеп беру қиын.",
+          "ru": "Верно... Вражеское войско во много раз больше нашего. В открытой степи нам не выстоять.",
+          "en": "True... The enemy army is many times larger than ours. We cannot hold in the open steppe."
+        }
+      },
+      { "type": "question", "q": "orb_q_tactic" },
+      { "type": "fx", "fx": "speedlines" },
+      {
+        "type": "line", "id": "orb_council_05", "speaker": "zhangir",
+        "text": {
+          "kk": "Ақылды кеңес! Бірақ ор мәңгі ұстап тұрмайды. Бізге көмек керек...",
+          "ru": "Мудрый совет! Но окопы не продержатся вечно. Нам нужна помощь...",
+          "en": "Wise counsel! But trenches won't hold forever. We need help..."
+        }
+      },
+      { "type": "question", "q": "orb_q_ally" },
+      { "type": "question", "q": "orb_q_father" },
+      { "type": "question", "q": "orb_q_nickname" },
+      {
+        "type": "line", "id": "orb_council_06", "speaker": "zhangir",
+        "text": {
+          "kk": "Сен шынымен болашақтан келгенсің! Енді — шайқасқа! Бұрмалаулардың әміршісі шатқалға келе жатыр!",
+          "ru": "Ты и правда из будущего! А теперь — в бой! Повелитель Искажений идёт к ущелью!",
+          "en": "You truly are from the future! Now — to battle! The Lord of Distortions approaches the gorge!"
+        }
+      },
+      { "type": "fx", "fx": "speedlines" },
+      {
+        "type": "line", "id": "orb_council_07", "speaker": "hero",
+        "text": {
+          "kk": "Тарихты өзгертуге жол бермейміз!",
+          "ru": "Мы не дадим изменить историю!",
+          "en": "We won't let history be changed!"
+        }
+      }
+    ],
+    "outro": [
+      { "type": "bg", "bg": "gorge" },
+      {
+        "type": "line", "id": "orb_outro_01", "speaker": "zhangir",
+        "text": {
+          "kk": "Шатқал аман! Орбұлақта аз әскер көп жауды тоқтатты. Халық мұны ұмытпайды.",
+          "ru": "Ущелье выстояло! У Орбулака малое войско остановило огромную армию. Народ этого не забудет.",
+          "en": "The gorge stands! At Orbulak a small army stopped a huge one. The people will not forget."
+        }
+      },
+      { "type": "bg", "bg": "yurt" },
+      {
+        "type": "line", "id": "orb_outro_02", "speaker": "aksakal",
+        "text": {
+          "kk": "Жарайсың, балам. Тарих өз арнасына оралды. Бірақ басқа қақпалар әлі ашық...",
+          "ru": "Молодец, балам. История вернулась в своё русло. Но другие врата всё ещё открыты...",
+          "en": "Well done, my child. History has returned to its course. But other gates are still open..."
+        }
+      }
+    ]
+  },
+  "questions": {
+    "orb_q_year": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "XVII ғасырдағы Қазақ хандығы", "ru": "Казахское ханство в XVII веке", "en": "The Kazakh Khanate in the 17th century" },
+      "prompt": {
+        "kk": "Айтшы, болашақтан келген жігіт: Орбұлақ шайқасы қай жылы болды?",
+        "ru": "Скажи, гость из будущего: в каком году произошла Орбулакская битва?",
+        "en": "Tell me, guest from the future: in what year did the Battle of Orbulak take place?"
+      },
+      "options": [
+        { "kk": "1643 жыл", "ru": "1643 год", "en": "1643" },
+        { "kk": "1465 жыл", "ru": "1465 год", "en": "1465" },
+        { "kk": "1723 жыл", "ru": "1723 год", "en": "1723" },
+        { "kk": "1729 жыл", "ru": "1729 год", "en": "1729" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Орбұлақ шайқасы — 1643 жыл", "ru": "Орбулакская битва — 1643 год", "en": "Battle of Orbulak — 1643" },
+      "explanation": {
+        "kk": "Орбұлақ шайқасы 1643 жылы болды. 1465 — Қазақ хандығының құрылуы, 1723 — «Ақтабан шұбырынды», 1729 — Аңырақай шайқасы.",
+        "ru": "Орбулакская битва произошла в 1643 году. 1465 — образование Казахского ханства, 1723 — «Ақтабан шұбырынды», 1729 — Аныракайская битва.",
+        "en": "The Battle of Orbulak took place in 1643. 1465 is the founding of the Kazakh Khanate, 1723 is \"Aktaban Shubyryndy\", 1729 is the Battle of Anyrakay."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Казахское ханство в XVII в.» — TODO(history): указать класс и §",
+      "verified": false
+    },
+    "orb_q_enemy": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "Қазақ-жоңғар соғыстары", "ru": "Казахско-джунгарские войны", "en": "Kazakh–Dzungar wars" },
+      "prompt": {
+        "kk": "Біздің жерімізге қай мемлекеттің әскері келе жатыр?",
+        "ru": "Войско какого государства идёт на нашу землю?",
+        "en": "Which state's army is marching on our land?"
+      },
+      "options": [
+        { "kk": "Жоңғар хандығы", "ru": "Джунгарское ханство", "en": "The Dzungar Khanate" },
+        { "kk": "Қоқан хандығы", "ru": "Кокандское ханство", "en": "The Kokand Khanate" },
+        { "kk": "Алтын Орда", "ru": "Золотая Орда", "en": "The Golden Horde" },
+        { "kk": "Ноғай Ордасы", "ru": "Ногайская Орда", "en": "The Nogai Horde" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Қарсылас — Жоңғар хандығы (Батыр қонтайшы)", "ru": "Противник — Джунгарское ханство (Батур-хунтайджи)", "en": "Enemy — the Dzungar Khanate (Batur Khong Tayiji)" },
+      "explanation": {
+        "kk": "1643 жылы Жетісуға Жоңғар хандығының әскері шабуыл жасады. Оны Батыр қонтайшы басқарды.",
+        "ru": "В 1643 году на Жетісу напало войско Джунгарского ханства во главе с Батур-хунтайджи.",
+        "en": "In 1643 the army of the Dzungar Khanate, led by Batur Khong Tayiji, attacked Zhetysu."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Казахско-джунгарские войны» — TODO(history): указать класс и §",
+      "verified": false
+    },
+    "orb_q_tactic": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "Орбұлақ шайқасының тактикасы", "ru": "Тактика Орбулакской битвы", "en": "Tactics of the Battle of Orbulak" },
+      "prompt": {
+        "kk": "Аз әскермен көп жауды қалай тоқтатамыз? Сен тарихты білесің — айт!",
+        "ru": "Как малым войском остановить огромную армию? Ты знаешь историю — говори!",
+        "en": "How can a small army stop a huge one? You know history — speak!"
+      },
+      "options": [
+        { "kk": "Тау шатқалында ор қазып, бекінеміз", "ru": "Выкопаем окопы и укрепимся в горном ущелье", "en": "Dig trenches and fortify a mountain gorge" },
+        { "kk": "Ашық далада шабуылға шығамыз", "ru": "Атакуем в открытой степи", "en": "Attack in the open steppe" },
+        { "kk": "Қаланы қоршауға аламыз", "ru": "Возьмём город в осаду", "en": "Lay siege to a city" },
+        { "kk": "Түнде өзеннен өтіп, шегінеміз", "ru": "Ночью переправимся через реку и отступим", "en": "Cross the river at night and retreat" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Тактика — тау шатқалындағы ор мен бекініс", "ru": "Тактика — окопы и укрепления в горном ущелье", "en": "Tactic — trenches and fortifications in a mountain gorge" },
+      "explanation": {
+        "kk": "Жәңгір хан тар тау шатқалында ор қаздырып, бекініс жасатты. Тар жерде жау өзінің сан басымдығын пайдалана алмады.",
+        "ru": "Жангир хан приказал вырыть окопы и укрепиться в узком горном ущелье. В тесноте враг не смог использовать своё численное превосходство.",
+        "en": "Zhangir Khan had trenches dug and fortified a narrow mountain gorge. In the narrow pass the enemy could not use its numbers."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Орбулакская битва» — TODO(history): указать класс и §",
+      "verified": false
+    },
+    "orb_q_ally": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "Орбұлақ шайқасы", "ru": "Орбулакская битва", "en": "Battle of Orbulak" },
+      "prompt": {
+        "kk": "Шешуші сәтте бізге кім көмекке келеді?",
+        "ru": "Кто придёт к нам на помощь в решающий момент?",
+        "en": "Who will come to our aid at the decisive moment?"
+      },
+      "options": [
+        { "kk": "Жалаңтөс батыр", "ru": "Жалантос батыр", "en": "Zhalantos Batyr" },
+        { "kk": "Қабанбай батыр", "ru": "Кабанбай батыр", "en": "Kabanbay Batyr" },
+        { "kk": "Бөгенбай батыр", "ru": "Богенбай батыр", "en": "Bogenbay Batyr" },
+        { "kk": "Наурызбай батыр", "ru": "Наурызбай батыр", "en": "Nauryzbay Batyr" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Көмекке Жалаңтөс батыр келді", "ru": "На помощь пришёл Жалантос батыр", "en": "Zhalantos Batyr came to help" },
+      "explanation": {
+        "kk": "Шешуші сәтте Жалаңтөс батыр өз әскерімен көмекке келді. Қабанбай мен Бөгенбай — XVIII ғасырдың батырлары.",
+        "ru": "В решающий момент на помощь со своим войском пришёл Жалантос батыр. Кабанбай и Богенбай — батыры XVIII века.",
+        "en": "At the decisive moment Zhalantos Batyr arrived with his army. Kabanbay and Bogenbay are heroes of the 18th century."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Орбулакская битва» — TODO(history): указать класс и §",
+      "verified": false
+    },
+    "orb_q_father": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "Қазақ хандары", "ru": "Казахские ханы", "en": "Kazakh khans" },
+      "prompt": {
+        "kk": "Ал менің әкемнің кім екенін білесің бе?",
+        "ru": "А знаешь ли ты, кто мой отец?",
+        "en": "And do you know who my father is?"
+      },
+      "options": [
+        { "kk": "Есім хан", "ru": "Есим хан", "en": "Esim Khan" },
+        { "kk": "Тәуке хан", "ru": "Тауке хан", "en": "Tauke Khan" },
+        { "kk": "Абылай хан", "ru": "Абылай хан", "en": "Abylai Khan" },
+        { "kk": "Керей хан", "ru": "Керей хан", "en": "Kerey Khan" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Жәңгір хан — Есім ханның ұлы", "ru": "Жангир хан — сын Есим хана", "en": "Zhangir Khan is the son of Esim Khan" },
+      "explanation": {
+        "kk": "Жәңгір хан — Есім ханның ұлы. Тәуке хан — Жәңгір ханның ұлы, Керей — Қазақ хандығының негізін салушылардың бірі.",
+        "ru": "Жангир хан — сын Есим хана. Тауке хан — сын Жангир хана, а Керей — один из основателей Казахского ханства.",
+        "en": "Zhangir Khan is the son of Esim Khan. Tauke Khan is Zhangir's son, and Kerey is one of the founders of the Kazakh Khanate."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Казахское ханство в XVII в.» — TODO(history): указать класс и §",
+      "verified": false
+    },
+    "orb_q_nickname": {
+      "speaker": "zhangir",
+      "entTopic": { "kk": "Қазақ хандары", "ru": "Казахские ханы", "en": "Kazakh khans" },
+      "prompt": {
+        "kk": "Халық мені қалай атайды?",
+        "ru": "Каким прозвищем зовёт меня народ?",
+        "en": "What do the people call me?"
+      },
+      "options": [
+        { "kk": "Салқам Жәңгір", "ru": "Салкам Жангир", "en": "Salkam Zhangir" },
+        { "kk": "Еңсегей бойлы ер Есім", "ru": "Еңсегей бойлы ер Есим", "en": "Ensegei Boily Er Esim" },
+        { "kk": "Әз Тәуке", "ru": "Әз Тауке", "en": "Az Tauke" },
+        { "kk": "Әз Жәнібек", "ru": "Әз Жанибек", "en": "Az Zhanibek" }
+      ],
+      "correct": 0,
+      "fact": { "kk": "Жәңгір ханның лақап аты — Салқам Жәңгір", "ru": "Прозвище Жангир хана — Салкам Жангир", "en": "Zhangir Khan's epithet — Salkam Zhangir" },
+      "explanation": {
+        "kk": "Жәңгір ханды халық «Салқам Жәңгір» деп атаған. «Еңсегей бойлы ер Есім» — әкесі Есім хан, «Әз Тәуке» — ұлы Тәуке хан.",
+        "ru": "Народ звал Жангир хана «Салкам Жангир». «Еңсегей бойлы ер Есим» — его отец Есим хан, «Әз Тауке» — его сын Тауке хан.",
+        "en": "The people called Zhangir Khan \"Salkam Zhangir\". \"Ensegei Boily Er Esim\" is his father Esim Khan, \"Az Tauke\" is his son Tauke Khan."
+      },
+      "source": "Учебник «Қазақстан тарихы», раздел «Казахское ханство в XVII в.» — TODO(history): указать класс и §",
+      "verified": false
+    }
+  }
+}

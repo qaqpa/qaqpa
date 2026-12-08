@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+*.local
+public/mediapipe/
+# материалы организаторов хакатона — не публикуем
+*.docx
+*.pptx
+Messagefromnarxoz.txt
