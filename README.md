@@ -1,33 +1,34 @@
-# QAQPA — Уақыт қақпасы
+<img src="profile/hero.png" alt="Yerbol Aliyev, Almaty. Building AI products for Kazakhstan. HACK-NARXOZ winner, 3rd place at the KIMEP 2026 AI Conference." width="100%">
 
-Браузерная игра по истории Казахстана для подготовки к ЕНТ: рогалик по залам, аниме-катсцены с историческими личностями и вопросы ЕНТ прямо в диалогах. Управлять можно **головой и глазами через веб-камеру**, поэтому играть могут дети, которые не могут пользоваться клавиатурой.
+I'm Yerbol, an 11th-grade student from Almaty. I build AI products for problems I see around me: phishing written in Kazakh, preparing for the national history exam, and support queues in three languages.
 
-Хакатон HACK-NARXOZ · трек Gamification in Education.
+## Projects
 
-## Запуск
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # сборка в dist/
-npm run preview  # проверить сборку
-```
-`npm run dev` и `npm run build` сами копируют файлы MediaPipe и один раз скачивают модель лица (~3.7 МБ) в `public/mediapipe/`.
+<a href="https://qaqpa.github.io/guardkeep/"><img src="profile/guardkeep.png" alt="GuardKeep AI: a local AI security agent for Windows. ROC-AUC 0.9965 on EMBER2024." width="100%"></a>
 
-## Управление
-- **Клавиатура и мышь:** WASD — идти, мышь — целиться, ЛКМ — стрелять, пробел — рывок, Enter/пробел — листать диалог.
-- **Камера: голова:** наклон головы — движение, стрельба автоматическая. В меню и катсценах кольцо-курсор следует за головой; задержите его на кнопке на 1.4 с, чтобы нажать, или откройте рот.
-- **Камера: голова + глаза:** то же, плюс движение зрачков.
+**[Project site](https://qaqpa.github.io/guardkeep/)** · Combines YARA, Windows Defender and our own ML models, and catches phishing aimed at people in Kazakhstan. Files and passwords never leave the computer. The malware model detects 95.0% of threats at the 1% false-positive threshold (measured false-positive rate: 1.54%). Built with Nurlan Turuspayev.
 
-Видео с камеры обрабатывается только в браузере и никуда не отправляется.
+<a href="https://qaqpa.github.io/qaqpa-game/"><img src="profile/qaqpa.png" alt="QAQPA: a Kazakhstan history game for UNT exam prep, playable hands-free with a webcam." width="100%"></a>
 
-## Как улучшить графику катсцен
-Положите PNG-портреты в `public/assets/portraits/` с именами `zhangir.png`, `aksakal.png`, `hero.png` (прозрачный фон, пропорции 2:3, персонаж по пояс). и перечислите их в `public/assets/portraits/manifest.json`, например `["zhangir", "aksakal", "hero"]`. Игра покажет их вместо векторных.
+**[Play in the browser](https://qaqpa.github.io/qaqpa-game/)** · Prepares students for the UNT, Kazakhstan's university entrance exam. Tilt your head to move, look at an answer to choose it, open your mouth to confirm. The webcam video is processed in the browser and never sent anywhere.
 
-## Озвучка
-1. Сгенерируйте mp3 для реплик (id реплик есть в `src/content/orbulak.json`) и положите их в `public/assets/audio/kk/` и `public/assets/audio/ru/`, например `orb_intro_01.mp3`.
-2. Перечислите id в `public/assets/audio/manifest.json`: `{ "kk": ["orb_intro_01"], "ru": ["orb_intro_01"] }`.
+<img src="profile/copilot.png" alt="Support Copilot: reads game support tickets in Kazakh, Uzbek and Russian and drafts the reply." width="100%">
 
-Если файла нет, текст читает голос браузера (если в системе он есть для этого языка), иначе остаются субтитры.
+**Team project, YJTT** · Built for the Grand Mobile challenge at Decentrathon 6.0. A local model sorts the tickets, and an LLM is called only when no reply template fits.
 
-## Деплой
-Сайт публикуется командой `npm run deploy`: она собирает проект и пушит `dist/` в ветку `gh-pages`, откуда его раздаёт GitHub Pages.
+## Awards
+
+| | |
+|---|---|
+| **HACK-NARXOZ** | Winner, 100% scholarship to Narxoz University |
+| **KIMEP 2026 AI Conference** | 3rd place, Vice-Presidential Scholarship to KIMEP University |
+| **De Montfort University Kazakhstan** | 50% scholarship |
+| **Decentrathon 6.0** | Participant, Support Copilot |
+
+## Tools
+
+Python, TypeScript, LightGBM, FastAPI, MCP, YARA, MediaPipe
+
+## Open to
+
+Mentors, accelerators, pilot partners for QAQPA and GuardKeep, and freelance work: websites, pitch decks and AI bots.
