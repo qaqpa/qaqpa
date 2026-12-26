@@ -270,6 +270,48 @@ def make(n: int, seed: int = 7) -> list[dict]:
     return out
 
 
+
+BASE = {"python": "    ", "js": "  ", "java": "    ", "go": "\t", "ruby": "    "}
+_END = {"python": (":", ")"), "js": (";", "{", "}"), "java": (";", "{", "}"), "go": ("{", "}", ")"), "ruby": ("do", ")", "end")}
+
+
+def implant(host: str, lang: str, bad: str, good: str, r: random.Random) -> tuple[str, str] | None:
+    """Вставляет кусочек в случайное место настоящей функции: так модель видит ошибку в живом окружении."""
+    lines = host.split("\n")
+    spots, depth = [], 0
+    for i, x in enumerate(lines[:-1]):
+        depth += x.count("(") - x.count(")") + x.count("[") - x.count("]")
+        nxt = lines[i + 1]
+        if depth == 0 and x.rstrip().endswith(_END[lang]) and nxt.strip() and nxt.strip()[0] not in "})].":
+            spots.append((i + 1, nxt[: len(nxt) - len(nxt.lstrip())]))
+    if not spots:
+        return None
+    at, ind = r.choice(spots)
+    b = BASE[lang]
+
+    def put(x: str) -> str:
+        part = [ind + (y[len(b):] if k and y.startswith(b) else y) for k, y in enumerate(x.split("\n"))]
+        return "\n".join(lines[:at] + part + lines[at:])
+
+    return put(bad), put(good)
+
+
+def implanted(hosts: list[dict], n: int, seed: int = 9) -> list[dict]:
+    """hosts — обычные функции обучающей части ({"lang", "old"})."""
+    r = random.Random(seed)
+    by = {l: [h["old"] for h in hosts if h["lang"] == l and 4 <= h["old"].count("\n") <= 45] for l in BASE}
+    out = []
+    while len(out) < n:
+        cls, lang, bad, good = r.choice(T)
+        t, p = r.choice(W), r.choice(P)
+        v = r.choice([p, "raw", "val", "param", p + "_value", t[0] + p, "self." + p if lang in ("python", "ruby") else p + "Str"])
+        d = dict(t=t, T=t.title(), p=p, v=v, f="run", s=r.choice(SECRETS) % "".join(r.choices("abcdefXYZ0123456789", k=r.randint(4, 24))))
+        src = r.choice(SRC[lang]) + "\n" + BASE[lang] if r.random() < 0.6 and "." not in v else ""
+        pair = implant(r.choice(by[lang]), lang, (src + bad).format(**d), (src + good).format(**d), r)
+        if pair:
+            out.append({"eco": "synth", "pkg": "implant", "cls": cls, "lang": lang, "path": "", "name": "run", "n": 1, "hint": True, "kind": "pair", "old": pair[0], "new": pair[1]})
+    return out
+
 if __name__ == "__main__":
     for x in make(9000):  # все шаблоны должны собираться и делиться на функции
         assert x["old"].strip()

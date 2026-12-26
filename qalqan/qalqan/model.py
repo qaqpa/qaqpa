@@ -38,7 +38,7 @@ class Model:
         return np.array([self.vocab.get(t) if t in self.vocab else n + int(hashlib.md5(t.encode()).hexdigest()[:8], 16) % HASHED for t in tokens] or [0])
 
     def forward(self, ids: np.ndarray, lang: int) -> np.ndarray:
-        """Вклад каждого токена в каждый выход: (токены, 1 + классы). Сумма по токенам — оценка."""
+        """Вклад каждого токена в каждый выход: (токены, 1 + 2 × классы). Сумма по токенам — оценка."""
         w = self.w
         h = (w["emb.weight"][ids] + w["lang.weight"][lang]) * 12
         n, d = h.shape
@@ -60,11 +60,12 @@ class Model:
         return q / q.sum(0) * (h @ w["value.weight"].T + w["value.bias"])
 
     def score(self, code: str, lang: str) -> tuple[np.ndarray, np.ndarray]:
-        """Оценки (1 + классы) и вклад строк кода: (строки, 1 + классы)."""
+        """Оценки всех выходов и вклад строк кода в них: (строки, выходы)."""
         toks = lex(code, lang)
         li = LANGS.index(lang)
-        lines = np.zeros((code.count("\n") + 1, 1 + len(NAMES)), np.float32)
-        best = np.full(1 + len(NAMES), -99.0, np.float32)
+        outs = len(self.w["query.bias"])
+        lines = np.zeros((code.count("\n") + 1, outs), np.float32)
+        best = np.full(outs, -99.0, np.float32)
         ids = self.ids([t for t, _ in toks])
         at = np.array([k for _, k in toks] or [0])
         for s in range(0, max(1, len(ids) - (WINDOW - STEP)), STEP):
@@ -81,15 +82,15 @@ class Model:
         """Для каждого выхода — примерная доля обычных функций с такой же или большей оценкой."""
         return np.array([np.exp(np.interp(v, self.calib[:, k], np.log(self.q))) for k, v in enumerate(total)])
 
-    def judge(self, total: np.ndarray, allowed: list[int]) -> tuple[int, float]:
-        """Лучший класс и итоговая редкость: 0.01 — подозрительнее 99% обычных функций."""
+    def judge(self, total: np.ndarray, allowed: list[int]) -> tuple[int, float, int]:
+        """Лучший класс, итоговая редкость (0.01 — подозрительнее 99% обычных функций) и номер сработавшего выхода."""
+        n = len(NAMES)
         r = self._rare(total)
-        k = min(allowed, key=lambda i: (r[1 + i], -total[1 + i]))
-        stat = float(np.sqrt(r[0] * r[1 + k]))
-        j = self.joint
-        if stat > j[0]:
-            return k, 1.0
-        return k, float(np.exp(np.interp(stat, j[::-1], np.log(self.q[::-1]))))
+        # выходы 1…n — сходство с настоящими CVE, n+1…2n — известные опасные приёмы
+        out = min([1 + k for k in allowed] + [1 + n + k for k in allowed], key=lambda i: (r[i], -total[i]))
+        stat, j = float(r[out]), self.joint
+        rarity = 1.0 if stat > j[0] else float(np.exp(np.interp(stat, j[::-1], np.log(self.q[::-1]))))
+        return (out - 1) % n, rarity, out
 
 
 @lru_cache(1)

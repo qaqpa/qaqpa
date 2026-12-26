@@ -25,7 +25,8 @@ from net import DIL, Net
 
 torch.manual_seed(1)
 rnd = random.Random(1)
-VOCAB, SYNTH = 12000, 12000
+VOCAB, SYNTH, IMPLANT = 12000, 7000, 11000
+K = len(D.NAMES)
 
 
 def say(*a):
@@ -91,17 +92,23 @@ def main() -> None:
         ref[r["split"]].add(key)
         if r["kind"] == "pair":
             w = 1.0 if r["hint"] else 1 / math.sqrt(r["n"])
-            pairs.append((put(r["old"], r, "bad", D.label(r["cwes"]), w), put(r["new"], r, "fixed", zero, w * 0.6)))
+            a = put(r["old"], r, "bad", D.label(r["cwes"]), w)
+            if r["split"] == "train":
+                ex[a]["hot"] = D.changed(r["old"], r["new"], r["lang"])
+            pairs.append((a, put(r["new"], r, "fixed", zero, w * 0.6)))
         else:
             put(r["old"], r, "other", zero, 0.6)
-    for r in synth.make(SYNTH):
+    hosts = [r for r in rows if r["split"] == "train" and r["kind"] == "other"]
+    for r in synth.make(SYNTH) + synth.implanted(hosts, IMPLANT):
         r |= {"split": "train"}
         if r["kind"] == "other":
             put(r["old"], r, "other", zero, 0.5)
             continue
         y = zero.copy()
         y[D.NAMES.index(r["cls"])] = 1
-        pairs.append((put(r["old"], r, "bad", y, 0.5), put(r["new"], r, "fixed", zero, 0.5)))
+        a = put(r["old"], r, "bad", y, 1.0)
+        ex[a]["hot"] = D.changed(r["old"], r["new"], r["lang"])
+        pairs.append((a, put(r["new"], r, "fixed", zero, 1.0)))
     if (dest / "pre.pt").exists():
         vocab = json.load(open(dest / "vocab.json"))
     else:
@@ -112,13 +119,14 @@ def main() -> None:
     nv = len(vocab) + D.HASHED
     say("примеров", len(ex), "пар", len(pairs), "словарь", nv)
     json.dump(vocab, open(dest / "vocab.json", "w"), ensure_ascii=False)
-    net = Net(nv, len(D.LANGS), 1 + len(D.NAMES))
+    net = Net(nv, len(D.LANGS), 1 + 2 * K)
     say("параметров", sum(p.numel() for p in net.parameters()))
     size = lambda i: len(ex[i]["x"])  # noqa: E731
 
     # ── 1. предобучение ── (готовое берём из pre.pt)
     if (dest / "pre.pt").exists():
-        net.load_state_dict(torch.load(dest / "pre.pt"))
+        old = torch.load(dest / "pre.pt")
+        net.load_state_dict({k: v for k, v in old.items() if not k.startswith(("query", "value"))}, strict=False)
         pre_min = 0
     ids = [i for i, e in enumerate(ex) if e["s"] == "train" and e["eco"] != "synth" and len(e["x"]) >= 20]
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=0.01)
@@ -152,7 +160,7 @@ def main() -> None:
 
     def score(idx: list[int]) -> np.ndarray:
         net.eval()
-        out = np.zeros((len(idx), 1 + len(D.NAMES)), np.float32)
+        out = np.zeros((len(idx), 1 + 2 * K), np.float32)
         order = sorted(range(len(idx)), key=lambda j: size(idx[j]))
         with torch.no_grad():
             for i in range(0, len(order), 128):
@@ -179,9 +187,9 @@ def main() -> None:
         for k, n in enumerate(D.NAMES):
             if Y[:, k].sum() >= 15:
                 cls[n] = {"n": int(Y[:, k].sum()), "auc_vs_other": roc_auc_score(np.r_[Y[:, k], np.zeros(len(so))][np.r_[Y[:, k] > 0, np.ones(len(so), bool)]], np.r_[sa[:, 1 + k], so[:, 1 + k]][np.r_[Y[:, k] > 0, np.ones(len(so), bool)]]),
-                          "auc_between": roc_auc_score(Y[:, k], sa[:, 1 + k] - sa[:, 1:].max(1) * 0.5)}
-        m["top1"] = float(np.mean([Y[i, sa[i, 1:].argmax()] for i in range(len(ps)) if Y[i].any()]))
-        m["top3"] = float(np.mean([Y[i, np.argsort(-sa[i, 1:])[:3]].max() for i in range(len(ps)) if Y[i].any()]))
+                          "auc_between": roc_auc_score(Y[:, k], sa[:, 1 + k] - sa[:, 1:1 + K].max(1) * 0.5)}
+        m["top1"] = float(np.mean([Y[i, sa[i, 1:1 + K].argmax()] for i in range(len(ps)) if Y[i].any()]))
+        m["top3"] = float(np.mean([Y[i, np.argsort(-sa[i, 1:1 + K])[:3]].max() for i in range(len(ps)) if Y[i].any()]))
         m["classes"] = cls
         return m
 
@@ -201,24 +209,46 @@ def main() -> None:
             o = sorted(rnd.sample(other, min(len(other), 400)), key=lambda i: abs(size(i) - med))[: len(b) * 2]
             idx = a + c + o
             x = pad([ex[i]["x"] for i in idx])
-            z = net(x, torch.tensor([ex[i]["l"] for i in idx]))
+            z, att = net(x, torch.tensor([ex[i]["l"] for i in idx]), attention=True)
             w = torch.tensor([ex[i]["w"] for i in idx], dtype=torch.float32)
-            y0 = torch.tensor([1.0] * len(a) + [0.0] * (len(c) + len(o)))
+            real = torch.tensor([ex[i]["eco"] != "synth" for i in idx])
             Y = torch.from_numpy(np.stack([ex[i]["y"] for i in idx]))
             n = len(a)
-            loss = (F.binary_cross_entropy_with_logits(z[:, 0], y0, reduction="none") * w).sum() / w.sum()
-            loss = loss + 0.7 * (F.binary_cross_entropy_with_logits(z[:, 1:], Y, reduction="none").sum(1) * w).sum() / w.sum()
-            # уязвимая версия должна получать оценку выше исправленной
-            loss = loss + 0.6 * (F.softplus(1.0 - (z[:n, 0] - z[n : 2 * n, 0])) * w[:n]).sum() / w[:n].sum()
+            is_bad = torch.zeros(len(idx))
+            is_bad[:n] = 1
+            bce = lambda p, q: F.binary_cross_entropy_with_logits(p, q, reduction="none")  # noqa: E731
+            mean = lambda v, m: (v * m).sum() / m.sum().clamp(min=1.0)  # noqa: E731
+            # выходы по CVE учатся только на настоящем коде, выходы по приёмам — на учебных ошибках;
+            # обычные функции — отрицательные примеры для обоих
+            cve, ways = w * real, w * (~real | (is_bad == 0))
+            ways[n : 2 * n] *= ~real[n : 2 * n]
+            loss = 0.5 * mean(bce(z[:, 0], is_bad), cve)
+            loss = loss + 0.7 * mean(bce(z[:, 1 : 1 + K], Y).sum(1), cve) + 1.0 * mean(bce(z[:, 1 + K :], Y).sum(1), ways)
+            # уязвимая версия должна получать оценку выше исправленной — по своему классу
+            own = Y[:n] > 0
+            gap = z[:n] - z[n : 2 * n]
+            dc = torch.where(real[:n, None], F.softplus(0.5 - gap[:, 1 : 1 + K]), F.softplus(2.0 - gap[:, 1 + K :])) * own
+            loss = loss + 0.5 * mean(dc.sum(1), w[:n])
+            # внимание — на строки, которые изменило исправление
+            hot = np.zeros((n, x.shape[1]), np.float32)
+            for j, i in enumerate(a):
+                h = ex[i]["hot"][: x.shape[1]]
+                hot[j, : len(h)] = h
+            hot = torch.from_numpy(hot)
+            part = torch.where(real[:n, None, None], att[:n, :, 1 : 1 + K], att[:n, :, 1 + K :])
+            mass = -torch.log((part * hot[:, :, None]).sum(1) + 1e-4) * own * (hot.sum(1, keepdim=True) > 0)
+            loss = loss + 0.15 * mean(mass.sum(1), w[:n])
             opt.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
             opt.step()
             run = loss.item() if step == 0 else run * 0.98 + loss.item() * 0.02
             step += 1
+            if step % 300 == 0:
+                say(f"  дообучение: шаг {step}/{total}, потери {run:.3f}, {time.time() - t1:.0f} с")
         m = evaluate("val")
-        q = m["auc"] + m["win_same_len"] + m["win_fixed"] + m["top1"]
-        say(f"эпоха {ep + 1}: потери {run:.3f}, " + ", ".join(f"{k} {v:.3f}" for k, v in m.items() if isinstance(v, float)) + f", {time.time() - t1:.0f} с")
+        q = np.mean([c["auc_vs_other"] for c in m["classes"].values()]) + m["top1"]
+        say(f"эпоха {ep + 1}: потери {run:.3f}, классы против обычных {np.mean([c['auc_vs_other'] for c in m['classes'].values()]):.3f}, " + ", ".join(f"{k} {v:.3f}" for k, v in m.items() if isinstance(v, float)) + f", {time.time() - t1:.0f} с")
         if q > best:
             best = q
             torch.save(net.state_dict(), dest / "best.pt")
@@ -238,11 +268,11 @@ def main() -> None:
     json.dump({"test": m, "calib": calib}, open(dest / "metrics.json", "w"), indent=1, ensure_ascii=False)
     say(json.dumps(m, indent=1))
     sd = net.state_dict()
-    # итоговая оценка — среднее геометрическое редкостей «уязвимо» и лучшего класса; её распределение на обычных функциях
     qs = [float(q) for q in calib]
+    # итоговая оценка — наименьшая редкость среди классов; её распределение на обычных функциях
     table = np.array(list(calib.values()))
     rar = np.stack([np.exp(np.interp(sv[:, k], table[:, k], np.log(qs))) for k in range(sv.shape[1])], 1)
-    joint = np.sqrt(rar[:, 0] * rar[:, 1:].min(1))
+    joint = rar[:, 1:].min(1)
     arr = {k: v.numpy().astype(np.float16) for k, v in sd.items() if not k.startswith(("mlm", "bias"))}
     np.savez_compressed(dest / "weights.npz", dil=np.array(DIL), joint=np.quantile(joint, qs).astype(np.float32), calib_q=np.array(qs), calib=np.array(list(calib.values()), np.float32), **arr)
     say("готово", (dest / "weights.npz").stat().st_size // 1024, "КБ")

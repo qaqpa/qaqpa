@@ -29,6 +29,7 @@ class Finding:
     title: str
     severity: str  # high / medium / low
     rarity: float  # доля обычных функций с такой же оценкой: меньше — подозрительнее
+    basis: str  # pattern — известный опасный приём, cve — похоже на код, где раньше находили CVE
     code: str
     advice: str
 
@@ -46,16 +47,16 @@ def scan_text(text: str, lang: str, file: str = "<text>", level: str = "normal",
             continue
         total, by_line = model.score(c.code, lang)
         allowed = [i for i, n in enumerate(NAMES) if n not in NEEDS or NEEDS[n].search(c.code)]
-        k, rarity = model.judge(total, allowed)
+        k, rarity, hit = model.judge(total, allowed)
         if rarity > limit:
             continue
-        own = by_line[:, 1 + k] + 0.5 * by_line[:, 0]
+        own = by_line[:, hit]
         line = c.start + int(own.argmax())
         info = CLASSES[NAMES[k]]
         out.append(Finding(
             file, line, c.start, c.end, c.name, NAMES[k], info["en" if ui == "en" else "ru"],
             "high" if rarity <= 0.005 else "medium" if rarity <= 0.02 else "low",
-            round(rarity, 4), lines[line - 1].strip()[:200], info["fix_en" if ui == "en" else "fix_ru"],
+            round(rarity, 4), "pattern" if hit > len(NAMES) else "cve", lines[line - 1].strip()[:200], info["fix_en" if ui == "en" else "fix_ru"],
         ))
     return out
 

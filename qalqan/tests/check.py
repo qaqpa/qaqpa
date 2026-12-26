@@ -19,7 +19,7 @@ for cls, lang, bad, good in CASES:
     a, b = scan_text(bad.strip("\n"), lang, level=level), scan_text(good.strip("\n"), lang, level=level)
     k = 1 + NAMES.index(cls)
     za, zb = m.score(bad, lang)[0], m.score(good, lang)[0]
-    up = za[k] > zb[k]
+    up = za[k + len(NAMES)] > zb[k + len(NAMES)]
     hit += bool(a)
     kind += any(f.kind == cls for f in a)
     clean += not b

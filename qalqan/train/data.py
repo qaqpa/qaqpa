@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import collections
+import difflib
 import gzip
 import hashlib
 import json
@@ -51,6 +52,18 @@ def read(path: str) -> list[dict]:
 
 def tokens(code: str, lang: str) -> list[str]:
     return [t for t, _ in lex(code, lang)][:MAXLEN]
+
+
+def changed(old: str, new: str, lang: str) -> list[bool]:
+    """Для каждого токена старой версии: стоит ли он на строке, которую изменило исправление (или рядом со вставкой)."""
+    a, b = [x.strip() for x in old.split("\n")], [x.strip() for x in new.split("\n")]
+    hot = set()
+    for op, i1, i2, _, _ in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == "insert":
+            hot |= {i1 - 1, i1}
+        elif op != "equal":
+            hot |= set(range(i1, i2))
+    return [k in hot for _, k in lex(old, lang)][:MAXLEN]
 
 
 def build_vocab(seqs: list[list[str]], size: int) -> dict[str, int]:

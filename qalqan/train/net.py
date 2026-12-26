@@ -1,7 +1,7 @@
 """Сеть: эмбеддинги → остаточные свёртки с расширением → своё внимание для каждого класса.
 
 Оценка класса — сумма вкладов токенов, поэтому можно показать строку, из-за которой сработала модель.
-Выходы: 0 — «здесь есть уязвимость», 1…K — классы.
+Выходы: 0 — «функцию исправляли из-за уязвимости»; 1…K — классы по настоящим CVE; K+1…2K — классы по известным опасным приёмам.
 """
 
 from __future__ import annotations
@@ -45,10 +45,12 @@ class Net(nn.Module):
             h = (h + self.drop(out(F.relu(a) * torch.sigmoid(g)))) * m
         return self.last(h)
 
-    def forward(self, x: torch.Tensor, lang: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, lang: torch.Tensor, attention: bool = False):
         h = self.encode(x, lang)
         q = self.query(h).masked_fill((x == 0).unsqueeze(-1), -1e4)
-        return (torch.softmax(q, 1) * self.value(self.drop(h))).sum(1)
+        a = torch.softmax(q, 1)
+        z = (a * self.value(self.drop(h))).sum(1)
+        return (z, a) if attention else z
 
     def predict_masked(self, x: torch.Tensor, lang: torch.Tensor, at: torch.Tensor) -> torch.Tensor:
         h = self.mlm(self.encode(x, lang)[at])
