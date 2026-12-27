@@ -25,7 +25,7 @@ from net import DIL, Net
 
 torch.manual_seed(1)
 rnd = random.Random(1)
-VOCAB, SYNTH, IMPLANT = 12000, 7000, 11000
+VOCAB, SYNTH, IMPLANT = 12000, 5000, 26000
 K = len(D.NAMES)
 
 
@@ -126,7 +126,8 @@ def main() -> None:
     # ── 1. предобучение ── (готовое берём из pre.pt)
     if (dest / "pre.pt").exists():
         old = torch.load(dest / "pre.pt")
-        net.load_state_dict({k: v for k, v in old.items() if not k.startswith(("query", "value"))}, strict=False)
+        now = net.state_dict()
+        net.load_state_dict({k: v for k, v in old.items() if v.shape == now[k].shape}, strict=False)
         pre_min = 0
     ids = [i for i, e in enumerate(ex) if e["s"] == "train" and e["eco"] != "synth" and len(e["x"]) >= 20]
     opt = torch.optim.AdamW(net.parameters(), 2e-3, weight_decay=0.01)
@@ -195,11 +196,13 @@ def main() -> None:
 
     opt = torch.optim.AdamW([{"params": [p for n, p in net.named_parameters() if n.startswith(("query", "value"))], "k": 1.0},
                              {"params": [p for n, p in net.named_parameters() if not n.startswith(("query", "value"))], "k": 0.35}], 1e-3, weight_decay=0.03)
-    nb, best, step = 24, -1.0, 0
-    total = epochs * (len(tp) // nb)
+    nb, step = 24, 0
+    drill, live = [k for k in tp if ex[pairs[k][0]]["eco"] == "synth"], [k for k in tp if ex[pairs[k][0]]["eco"] != "synth"]
+    total = epochs * ((len(drill) + len(live) // 2) // nb)
     for ep in range(epochs):
         t1, run = time.time(), 0.0
-        for b in batches(tp, lambda k: size(pairs[k][0]), nb):
+        # настоящих пар берём половину за эпоху: их метки шумные
+        for b in batches(drill + rnd.sample(live, len(live) // 2), lambda k: size(pairs[k][0]), nb):
             f = min(1, (step + 1) / 200) * max(0.03, 1 - step / total)
             for g in opt.param_groups:
                 g["lr"] = 1e-3 * f * g["k"]
@@ -247,12 +250,8 @@ def main() -> None:
             if step % 300 == 0:
                 say(f"  дообучение: шаг {step}/{total}, потери {run:.3f}, {time.time() - t1:.0f} с")
         m = evaluate("val")
-        q = np.mean([c["auc_vs_other"] for c in m["classes"].values()]) + m["top1"]
         say(f"эпоха {ep + 1}: потери {run:.3f}, классы против обычных {np.mean([c['auc_vs_other'] for c in m['classes'].values()]):.3f}, " + ", ".join(f"{k} {v:.3f}" for k, v in m.items() if isinstance(v, float)) + f", {time.time() - t1:.0f} с")
-        if q > best:
-            best = q
-            torch.save(net.state_dict(), dest / "best.pt")
-    net.load_state_dict(torch.load(dest / "best.pt"))
+        torch.save(net.state_dict(), dest / "best.pt")
 
     # ── 3. оценка и выгрузка ──
     m = evaluate("test")
@@ -263,18 +262,18 @@ def main() -> None:
     calib = {str(q): [float(x) for x in np.quantile(sv, 1 - q, axis=0)] for q in (0.3, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002, 0.001)}
     st = [i for i, e in enumerate(ex) if e["s"] == "test"]
     z = score(st)
-    lab = [ex[i]["k"] for i in st]
-    m["recall_at_fpr"] = {q: float(np.mean([z[j, 0] > calib[q][0] for j in range(len(st)) if lab[j] == "bad"])) for q in calib}
+    bad = np.array([ex[i]["k"] == "bad" for i in st])
+    sure = np.array([ex[i]["w"] > 0.7 for i in st])
+    usual = np.array([ex[i]["k"] == "other" for i in st])
+    way = z[:, 1 + K :].max(1)
+    # выходы «известный приём» на чужом настоящем коде: сколько функций помечено при такой уверенности
+    m["patterns"] = {str(p): {"cve": float((way[bad & sure] > math.log(p / (1 - p))).mean()), "ordinary": float((way[usual] > math.log(p / (1 - p))).mean())} for p in (0.2, 0.5, 0.9)}
     json.dump({"test": m, "calib": calib}, open(dest / "metrics.json", "w"), indent=1, ensure_ascii=False)
     say(json.dumps(m, indent=1))
     sd = net.state_dict()
     qs = [float(q) for q in calib]
-    # итоговая оценка — наименьшая редкость среди классов; её распределение на обычных функциях
-    table = np.array(list(calib.values()))
-    rar = np.stack([np.exp(np.interp(sv[:, k], table[:, k], np.log(qs))) for k in range(sv.shape[1])], 1)
-    joint = rar[:, 1:].min(1)
     arr = {k: v.numpy().astype(np.float16) for k, v in sd.items() if not k.startswith(("mlm", "bias"))}
-    np.savez_compressed(dest / "weights.npz", dil=np.array(DIL), joint=np.quantile(joint, qs).astype(np.float32), calib_q=np.array(qs), calib=np.array(list(calib.values()), np.float32), **arr)
+    np.savez_compressed(dest / "weights.npz", dil=np.array(DIL), calib_q=np.array(qs), calib=np.array(list(calib.values()), np.float32), **arr)
     say("готово", (dest / "weights.npz").stat().st_size // 1024, "КБ")
 
 

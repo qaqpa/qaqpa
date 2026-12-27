@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import random
 
+import compose
+
 W = "user item order note post file report task photo game score team school lesson book ticket message comment product invoice city event".split()
 P = "id name q query title path file key value text page slug email code lang sort filter ref token url target next data body cmd host".split()
 SECRETS = ["sk_live_%s", "ghp_%s", "AKIA%s", "admin%s", "P@ss%s", "secret-%s", "%s"]
@@ -297,17 +299,46 @@ def implant(host: str, lang: str, bad: str, good: str, r: random.Random) -> tupl
 
 
 def implanted(hosts: list[dict], n: int, seed: int = 9) -> list[dict]:
-    """hosts — обычные функции обучающей части ({"lang", "old"})."""
+    """hosts — обычные функции обучающей части ({"lang", "old"}). Шаблоны и составные ошибки поровну; часть — отдельными функциями."""
     r = random.Random(seed)
     by = {l: [h["old"] for h in hosts if h["lang"] == l and 4 <= h["old"].count("\n") <= 45] for l in BASE}
+    names = P + ["raw", "val", "param", "answer", "user_input", "choice", "folder", "command", "address", "term", "number", "who", "what", "obj"]
     out = []
+
+    def var(lang: str) -> str:
+        v = r.choice(names)
+        x = r.random()
+        if x < 0.25:
+            src = {"python": ["request.args['%s']", "request.form.get('%s')", "self.%s", "data['%s']", "event.%s", "args.%s"], "js": ["req.query.%s", "req.body.%s", "req.params.%s", "msg.%s", "this.%s", "props.%s", "data.%s"],
+                   "java": ["req.getParameter(\"%s\")", "dto.get%s()", "this.%s"], "go": ["r.FormValue(\"%s\")", "in.%s", "c.Query(\"%s\")"], "ruby": ["params[:%s]", "@%s"]}[lang]
+            return r.choice(src) % v
+        return v if x < 0.7 else (r.choice(["user", "new", "input", "page"]) + v.title().replace("_", "") if lang in ("js", "java", "go") else r.choice(["user", "new", "input", "page"]) + "_" + v)
+
     while len(out) < n:
-        cls, lang, bad, good = r.choice(T)
-        t, p = r.choice(W), r.choice(P)
-        v = r.choice([p, "raw", "val", "param", p + "_value", t[0] + p, "self." + p if lang in ("python", "ruby") else p + "Str"])
-        d = dict(t=t, T=t.title(), p=p, v=v, f="run", s=r.choice(SECRETS) % "".join(r.choices("abcdefXYZ0123456789", k=r.randint(4, 24))))
-        src = r.choice(SRC[lang]) + "\n" + BASE[lang] if r.random() < 0.6 and "." not in v else ""
-        pair = implant(r.choice(by[lang]), lang, (src + bad).format(**d), (src + good).format(**d), r)
+        if r.random() < 0.35:
+            cls, lang, bad, good = r.choice(T)
+            p = r.choice(P)
+            v = r.choice([p, "raw", "val", "param", p + "_value"])
+            t = r.choice(W)
+            d = dict(t=t, T=t.title(), p=p, v=v, f="run", s=r.choice(SECRETS) % "".join(r.choices("abcdefXYZ0123456789", k=r.randint(4, 24))))
+            bad, good = bad.format(**d), good.format(**d)
+        else:
+            cls, lang, v, bad, good = compose.pick(r, var)
+            p = v if v.isidentifier() else "x"
+        b = BASE[lang]
+        src = ""
+        if v.isidentifier() and r.random() < 0.5:
+            src = r.choice(SRC[lang]).format(p=p, v=v) + "\n" + b
+        if r.random() < 0.55:
+            pair = implant(r.choice(by[lang]), lang, src + bad, src + good, r)
+        else:  # короткая самостоятельная функция
+            t = r.choice(W)
+            f = r.choice(["get", "show", "load", "find", "save", "on", "run", "handle", "make", "check"]) + ("_" + t if lang in ("python", "ruby") else t.title())
+            d = dict(t=t, p=p, v=p, f=f)
+            a, sep, z = r.choice([WRAP, WRAP2])[lang]
+            some = [x.format(**d) for x in r.sample(FILL[lang], r.randint(0, 2))]
+            k = r.randint(0, len(some))
+            pair = tuple(a.format(**d) + sep.join(some[:k] + [src + x] + some[k:]) + z.format(**d) for x in (bad, good))
         if pair:
             out.append({"eco": "synth", "pkg": "implant", "cls": cls, "lang": lang, "path": "", "name": "run", "n": 1, "hint": True, "kind": "pair", "old": pair[0], "new": pair[1]})
     return out

@@ -31,7 +31,6 @@ class Model:
         order = np.argsort(-self.w["calib_q"])
         self.q = self.w["calib_q"][order]  # доли обычных функций: 0.3 … 0.001
         self.calib = self.w["calib"][order]  # пороги оценки для этих долей, по выходам
-        self.joint = self.w["joint"][order]  # то же для итоговой оценки: меньше — подозрительнее
 
     def ids(self, tokens: list[str]) -> np.ndarray:
         n = len(self.vocab)
@@ -78,19 +77,17 @@ class Model:
             best[up] = total[up]
         return best, lines
 
-    def _rare(self, total: np.ndarray) -> np.ndarray:
-        """Для каждого выхода — примерная доля обычных функций с такой же или большей оценкой."""
-        return np.array([np.exp(np.interp(v, self.calib[:, k], np.log(self.q))) for k, v in enumerate(total)])
-
-    def judge(self, total: np.ndarray, allowed: list[int]) -> tuple[int, float, int]:
-        """Лучший класс, итоговая редкость (0.01 — подозрительнее 99% обычных функций) и номер сработавшего выхода."""
+    def pattern(self, total: np.ndarray, allowed: list[int]) -> tuple[int, float]:
+        """Самый вероятный известный опасный приём: (номер класса, вероятность)."""
         n = len(NAMES)
-        r = self._rare(total)
-        # выходы 1…n — сходство с настоящими CVE, n+1…2n — известные опасные приёмы
-        out = min([1 + k for k in allowed] + [1 + n + k for k in allowed], key=lambda i: (r[i], -total[i]))
-        stat, j = float(r[out]), self.joint
-        rarity = 1.0 if stat > j[0] else float(np.exp(np.interp(stat, j[::-1], np.log(self.q[::-1]))))
-        return (out - 1) % n, rarity, out
+        k = max(allowed, key=lambda i: total[1 + n + i])
+        return k, float(1 / (1 + np.exp(-total[1 + n + k])))
+
+    def similar(self, total: np.ndarray, allowed: list[int]) -> tuple[int, float]:
+        """Сходство с кодом, где раньше находили CVE: (номер класса, доля обычных функций с такой же оценкой)."""
+        r = [np.exp(np.interp(total[1 + k], self.calib[:, 1 + k], np.log(self.q))) for k in range(len(NAMES))]
+        k = min(allowed, key=lambda i: (r[i], -total[1 + i]))
+        return k, float(r[k])
 
 
 @lru_cache(1)

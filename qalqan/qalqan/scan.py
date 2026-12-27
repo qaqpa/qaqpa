@@ -14,8 +14,8 @@ from .split import language, split
 
 SKIP_DIRS = {"node_modules", "vendor", "dist", "build", "out", "target", "venv", "env", "__pycache__", "site-packages", "third_party", "coverage"}
 MAX_BYTES = 600_000
-# чувствительность → какую долю обычных функций модель может пометить
-LEVELS = {"low": 0.005, "normal": 0.02, "high": 0.08}
+# чувствительность → (наименьшая уверенность в приёме, предел редкости для «похоже на CVE»; 0 — не показывать)
+LEVELS = {"low": (0.9, 0.0), "normal": (0.5, 0.0), "high": (0.2, 0.003)}
 
 
 @dataclass
@@ -28,7 +28,7 @@ class Finding:
     kind: str  # ключ из classes.CLASSES
     title: str
     severity: str  # high / medium / low
-    rarity: float  # доля обычных функций с такой же оценкой: меньше — подозрительнее
+    confidence: float  # 0…1, уверенность модели
     basis: str  # pattern — известный опасный приём, cve — похоже на код, где раньше находили CVE
     code: str
     advice: str
@@ -47,16 +47,20 @@ def scan_text(text: str, lang: str, file: str = "<text>", level: str = "normal",
             continue
         total, by_line = model.score(c.code, lang)
         allowed = [i for i, n in enumerate(NAMES) if n not in NEEDS or NEEDS[n].search(c.code)]
-        k, rarity, hit = model.judge(total, allowed)
-        if rarity > limit:
-            continue
+        k, p = model.pattern(total, allowed)
+        hit, basis = 1 + len(NAMES) + k, "pattern"
+        if p < limit[0]:
+            k, rare = model.similar(total, allowed)
+            if rare > limit[1]:
+                continue
+            hit, basis, p = 1 + k, "cve", 0.1
         own = by_line[:, hit]
         line = c.start + int(own.argmax())
         info = CLASSES[NAMES[k]]
         out.append(Finding(
             file, line, c.start, c.end, c.name, NAMES[k], info["en" if ui == "en" else "ru"],
-            "high" if rarity <= 0.005 else "medium" if rarity <= 0.02 else "low",
-            round(rarity, 4), "pattern" if hit > len(NAMES) else "cve", lines[line - 1].strip()[:200], info["fix_en" if ui == "en" else "fix_ru"],
+            "low" if basis == "cve" or p < 0.5 else "high" if p >= 0.9 else "medium",
+            round(p, 3), basis, lines[line - 1].strip()[:200], info["fix_en" if ui == "en" else "fix_ru"],
         ))
     return out
 
@@ -96,4 +100,4 @@ def scan(paths: Iterable[str | Path], level: str = "normal", ui: str = "ru", wor
         with ProcessPoolExecutor(workers) as ex:
             res = list(ex.map(_one, todo, chunksize=4))
     out = [f for part in res for f in part]
-    return sorted(out, key=lambda f: f.rarity)
+    return sorted(out, key=lambda f: -f.confidence)

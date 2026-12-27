@@ -25,7 +25,7 @@ for cls, lang, bad, good in CASES:
     clean += not b
     higher += up
     print(f"{'+' if a else '-'}{'+' if any(f.kind == cls for f in a) else '-'}{'+' if not b else '-'}{'+' if up else '-'} {lang:7}{CLASSES[cls]['en'][:32]:33}"
-          f"{(a[0].kind + ' ' + str(a[0].rarity) + ' | ' + a[0].code[:60]) if a else '—':90}{b[0].kind + ' ' + str(b[0].rarity) if b else ''}")
+          f"{(a[0].kind + ' ' + str(a[0].confidence) + ' | ' + a[0].code[:60]) if a else '—':90}{b[0].kind + ' ' + str(b[0].confidence) if b else ''}")
 n = len(CASES)
 print(f"найдено {hit}/{n}, с верным классом {kind}/{n}, безопасные без тревоги {clean}/{n}, уязвимая оценена выше {higher}/{n}")
 quiet = 0
@@ -33,6 +33,6 @@ for lang, code in ORDINARY:
     f = scan_text(code.strip("\n"), lang, level=level)
     quiet += not f
     if f:
-        print("ложная тревога:", lang, f[0].kind, f[0].rarity, f[0].code[:70])
+        print("ложная тревога:", lang, f[0].kind, f[0].confidence, f[0].code[:70])
 if ORDINARY:
     print(f"обычные функции без тревоги {quiet}/{len(ORDINARY)}")

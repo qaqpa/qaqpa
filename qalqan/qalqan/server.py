@@ -44,7 +44,7 @@ def handle(req: object) -> dict:
             raise Bad("код должен быть строкой")
         if lang:
             found += scan_text(text.replace("\r\n", "\n"), lang, str(path), level, ui)
-    found.sort(key=lambda f: f.rarity)
+    found.sort(key=lambda f: -f.confidence)
     return {"version": __version__, "findings": [f.dict() for f in found]}
 
 
