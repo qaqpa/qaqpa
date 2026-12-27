@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 from .classes import CLASSES, NAMES, NEEDS
+from .lex import lex
 from .model import load
 from .split import language, split
 
@@ -43,7 +44,7 @@ def scan_text(text: str, lang: str, file: str = "<text>", level: str = "normal",
     lines = text.split("\n")
     out = []
     for c in split(text, lang):
-        if c.end - c.start < 1 and len(c.code) < 40:
+        if len(lex(c.code, lang)) < 8:  # пустые строки и комментарии
             continue
         total, by_line = model.score(c.code, lang)
         allowed = [i for i, n in enumerate(NAMES) if n not in NEEDS or NEEDS[n].search(c.code)]
